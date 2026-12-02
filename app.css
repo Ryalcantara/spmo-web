@@ -69,14 +69,24 @@ p.empty { text-align: center; padding: 48px 24px; opacity: .8; }
 .card.tip .button { margin-top: 6px; }
 .card.tip .tip-close { position: absolute; top: 10px; right: 12px; opacity: .55; }
 
-/* iPhone: search lives at the bottom (iOS 26), next to Scan */
-.ios .search-dock .toolbar-inner { gap: 10px; padding: 0 12px; }
-.ios .search-dock .searchbar { flex: 1; background: none; position: relative; top: auto; transform: none !important; } /* F7 slides top searchbars with the large title */
-.ios .search-dock .searchbar-inner { padding: 0; }
-.ios .search-dock .searchbar::after { display: none; }
-.ios .search-dock .scan { width: 44px; height: 44px; flex: none; justify-content: center; border-radius: 50%; background: var(--f7-searchbar-input-bg-color, rgba(118,128,125,.13)); }
-.fab a .qr-icon { width: 24px; height: 24px; }
-.md .fab > a { background: color-mix(in srgb, var(--accent) 20%, var(--f7-page-bg-color, #fff)); color: var(--accent); }
+/* search lives at the bottom on both phones, next to Scan, and rides up with the keyboard */
+.search-dock { transform: translateY(calc(-1 * var(--kb, 0px))); transition: transform .25s cubic-bezier(.2, 0, 0, 1); }
+.search-dock .toolbar-inner { gap: 10px; padding: 0 12px; }
+.search-dock .searchbar { flex: 1; background: none; position: relative; top: auto !important; transform: none !important; } /* F7 slides top searchbars with the large title */
+.search-dock .searchbar-inner { padding: 0; }
+.search-dock .searchbar::after { display: none; }
+.search-dock .scan { flex: none; justify-content: center; }
+.ios .search-dock .scan { width: 44px; height: 44px; border-radius: 50%; background: var(--f7-searchbar-input-bg-color, rgba(118,128,125,.13)); }
+/* Material 3 bottom app bar: 56dp search pill + scan in a tonal 56dp square (FAB slot) */
+.md .search-dock { --f7-toolbar-height: 80px; }
+.md .search-dock .toolbar-bg, .md .search-dock::before { background: var(--f7-page-bg-color); }
+.md .search-dock .toolbar-inner { padding: 0 12px 0 16px; gap: 12px; }
+.md .search-dock .searchbar { --f7-searchbar-input-height: 56px; --f7-searchbar-height: 56px; height: 56px; }
+.md .search-dock .searchbar-input-wrap { height: 56px; }
+.md .search-dock .searchbar input[type="search"] { border-radius: 28px; height: 56px; background: color-mix(in srgb, var(--accent) 13%, transparent); border: 0; }
+.md .search-dock .scan { width: 56px; height: 56px; border-radius: 16px; color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, transparent); }
+.md .search-dock .scan:active { background: color-mix(in srgb, var(--accent) 28%, transparent); }
+.search-dock .scan .qr-icon { width: 24px; height: 24px; }
 
 /* details */
 .hero { margin: 8px 16px 18px; padding: 18px; border-radius: 22px; background: color-mix(in srgb, var(--accent) 14%, transparent); display: grid; gap: 6px; justify-items: start; }

@@ -186,7 +186,7 @@ function ListPage(props, { $h, $f7, $f7route, $el, $update, $tick, $onMounted, $
       emptyTemplate: '<li class="empty"><b>Nothing found</b>Try fewer letters, or part of an old property number.</li>',
     });
     sb = $f7.searchbar.create({
-      el: $el.value.find('.searchbar')[0], customSearch: true,
+      el: $el.value.find('.searchbar')[0], customSearch: true, disableButton: false, // the ✕ clears; Cancel would squeeze out Scan
       on: { search(_, query) { q = query.trim().toLowerCase(); refresh(); } },
     });
   }
@@ -213,11 +213,9 @@ function ListPage(props, { $h, $f7, $f7route, $el, $update, $tick, $onMounted, $
       <div class="title">${title}${home ? '' : $h`<span class="subtitle">${label}</span>`}</div>
       ${home && token ? $h`<div class="right"><a href="/sync/" class="link sync ${cls}">${text}</a></div>` : ''}
       ${home ? $h`<div class="title-large"><div class="title-large-text">${title}</div></div>` : ''}
-      ${ready && theme === 'md' ? $h`<div class="subnavbar">${searchbarMarkup($h)}</div>` : ''}
     </div>
   </div>
-  ${ready && theme === 'ios' ? $h`<div class="toolbar toolbar-bottom search-dock"><div class="toolbar-inner">${searchbarMarkup($h)}<a href="/scan/" class="link scan" aria-label="Scan a QR label"><i class="qr-icon"></i></a></div></div>` : ''}
-  ${ready && theme === 'md' ? $h`<div class="fab fab-right-bottom"><a href="/scan/" aria-label="Scan a QR label"><i class="qr-icon"></i></a></div>` : ''}
+  ${ready ? $h`<div class="toolbar toolbar-bottom search-dock"><div class="toolbar-inner">${searchbarMarkup($h)}<a href="/scan/" class="link scan" aria-label="Scan a QR label"><i class="qr-icon"></i></a></div></div>` : ''}
   <div class="page-content">
     ${!token ? connectScreen($h) : !ready ? firstRun($h) : $h`
       <div>
@@ -440,5 +438,9 @@ if (token) {
 app.views.create('.view-main', { url: '/' });
 if (token) sync();
 window.addEventListener('online', sync);
+const vv = window.visualViewport;
+const kb = () => document.documentElement.style.setProperty('--kb', `${Math.max(0, innerHeight - vv.height - vv.offsetTop)}px`);
+vv?.addEventListener('resize', kb);
+vv?.addEventListener('scroll', kb);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - S.at > 10 * 6e4) sync(); });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
