@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SPMO on iPhone and Android</title>
+<meta name="robots" content="noindex">
+<style>
+  body { margin: 0; min-height: 100vh; background: #dfe5e3; font: 15px/1.4 system-ui, sans-serif; color: #1c2422; display: grid; place-items: center; }
+  @media (prefers-color-scheme: dark) { body { background: #101514; color: #dfe5e2; } }
+  .row { display: flex; gap: 48px; align-items: flex-start; padding: 24px; }
+  figure { margin: 0; display: grid; justify-items: center; gap: 12px; }
+  figcaption { font-weight: 600; }
+  /* phone sizes in CSS pixels: iPhone 16 (393 x 852), Pixel 9 (412 x 915); scaled to fit the window */
+  .phone { --s: min(1, calc((100vh - 150px) / 915px)); border-radius: calc(54px * var(--s)); padding: calc(12px * var(--s)); background: #262b2a; }
+  .phone iframe { display: block; border: 0; border-radius: calc(44px * var(--s)); background: #fff; zoom: var(--s); }
+  .ios iframe { width: 393px; height: 852px; }
+  .md { border-radius: calc(40px * var(--s)); }
+  .md iframe { width: 412px; height: 915px; border-radius: calc(30px * var(--s)); }
+  p { margin: 0; color: #5b6663; text-align: center; }
+</style>
+<script>
+  // preview.html#c=<code> signs both phones in (same site, same saved code), then hides the code from the address
+  const c = location.hash.match(/^#c=([\w.-]+)$/)?.[1];
+  if (c) { localStorage.setItem('spmo.token', c); history.replaceState(null, '', location.pathname); }
+  // phones use overlay scrollbars; hide the desktop ones inside the frames
+  addEventListener('load', () => document.querySelectorAll('iframe').forEach(f => f.contentDocument?.head.append(Object.assign(f.contentDocument.createElement('style'), { textContent: '* { scrollbar-width: none } ::-webkit-scrollbar { display: none }' }))), true);
+</script>
+</head>
+<body>
+<div>
+  <div class="row">
+    <figure><div class="phone ios"><iframe title="SPMO, iPhone look" src="./?ui=ios"></iframe></div><figcaption>iPhone</figcaption></figure>
+    <figure><div class="phone md"><iframe title="SPMO, Android look" src="./?ui=md"></iframe></div><figcaption>Android</figcaption></figure>
+  </div>
+  <p>Preview only: real phones pick their look by themselves. Fonts and the camera differ from a real phone.</p>
+</div>
+
+</body>
+</html>
