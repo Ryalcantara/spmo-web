@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#4c7570"/>
+  <!-- property tag with its string hole and two text lines -->
+  <path d="M176 150h120l64 64v148a24 24 0 0 1-24 24H176a24 24 0 0 1-24-24V174a24 24 0 0 1 24-24z" fill="#f3f6f5"/>
+  <circle cx="300" cy="210" r="16" fill="#4c7570"/>
+  <rect x="190" y="268" width="132" height="18" rx="9" fill="#9bb5b1"/>
+  <rect x="190" y="306" width="92" height="18" rx="9" fill="#9bb5b1"/>
+</svg>
