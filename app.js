@@ -208,13 +208,12 @@ function ListPage(props, { $h, $f7, $f7route, $el, $update, $tick, $onMounted, $
     const total = results().length;
     return $h`
 <div class="page">
-  <div class="navbar ${home ? 'navbar-large' : ''}">
+  <div class="navbar">
     <div class="navbar-bg"></div>
     <div class="navbar-inner">
       ${home ? '' : $h`<div class="left"><a class="link back"><i class="icon icon-back"></i><span class="if-not-md">Back</span></a></div>`}
       <div class="title">${title}${home ? '' : $h`<span class="subtitle">${label}</span>`}</div>
       ${home && token ? $h`<div class="right"><a href="/sync/" class="link sync ${cls}" aria-label="Saved copy: ${text}. Sync options">${text}</a></div>` : ''}
-      ${home ? $h`<div class="title-large"><div class="title-large-text">${title}</div></div>` : ''}
     </div>
   </div>
   ${ready ? $h`<div class="toolbar toolbar-bottom search-dock"><div class="toolbar-inner">${searchbarMarkup($h)}<a href="/scan/" class="link scan" aria-label="Scan a QR label"><i class="qr-icon"></i></a></div></div>` : ''}
@@ -223,15 +222,13 @@ function ListPage(props, { $h, $f7, $f7route, $el, $update, $tick, $onMounted, $
     ${!token ? connectScreen($h) : !ready ? firstRun($h) : $h`
       <div>
         ${home && theme === 'md' && S.install ? $h`
-          <div class="card tip"><div class="card-content card-content-padding">
-            <b>Install SPMO</b><p>It opens like an app and works without internet.</p>
-            <a class="button button-tonal button-small" @click=${() => S.install.prompt()}>Install</a>
-          </div></div>` : ''}
+          <div class="tip"><p>Install SPMO to use it like an app, even offline.</p>
+            <button type="button" class="button button-tonal button-small" @click=${() => S.install.prompt()}>Install</button>
+          </div>` : ''}
         ${home && theme === 'ios' && !navigator.standalone && !tipClosed ? $h`
-          <div class="card tip"><div class="card-content card-content-padding">
-            <p>Tap <b>Share</b>, then <b>Add to Home Screen</b>. In a normal Safari tab, iPhone may delete the saved copy.</p>
-            <a class="link tip-close" aria-label="Hide tip" @click=${() => { localStorage.setItem('spmo.tip', 1); tipClosed = true; $update(); }}>✕</a>
-          </div></div>` : ''}
+          <div class="tip"><p>Tap <b>Share</b> › <b>Add to Home Screen</b> to keep SPMO offline.</p>
+            <button type="button" class="tip-close" aria-label="Hide tip" @click=${() => { localStorage.setItem('spmo.tip', 1); tipClosed = true; $update(); }}>✕</button>
+          </div>` : ''}
         ${counts().length > 1 ? $h`
           <div class="chips" role="group" aria-label="Show by status">
             <button type="button" class="chip ${status ? '' : 'chip-on'}" aria-pressed="${String(!status)}" @click=${pick(null)}><span class="chip-label">All <small>${n(rows.length)}</small></span></button>
