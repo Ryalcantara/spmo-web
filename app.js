@@ -2,6 +2,7 @@
 // SPMO registry for phones. Framework7 gives the iOS look on iPhone and Material 3 elsewhere.
 // The whole registry is saved on the phone (Cache API) so everything works offline.
 import { history as custody, splitList, excelDate, longDate, monthYear, duration } from './history.js';
+import { search, index, hl, terms } from './search.js';
 
 const DB_URL = 'https://spmo-roy02.aws-ap-northeast-1.turso.io';
 const KEY = 'spmo.token';
@@ -55,9 +56,7 @@ function apply(text) {
   S.rows = d.rows.map((a, i) => {
     const r = { i };
     KEYS.forEach((k, j) => { r[k] = a[j] == null ? null : String(a[j]).trim() || null; });
-    r._d = (r.desc ?? '').toLowerCase();
-    r._n = `${r.pn ?? ''}\n${r.old ?? ''}`.toLowerCase();
-    return r;
+    return index(r);
   });
   S.byPn = new Map(S.rows.filter(r => r.pn).map(r => [r.pn, r]));
 }
@@ -93,10 +92,6 @@ async function removeFromPhone() {
 
 // ---------- small helpers ----------
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-const hl = (text, q) => {
-  const i = q ? (text ?? '').toLowerCase().indexOf(q) : -1;
-  return i < 0 ? esc(text) : esc(text.slice(0, i)) + '<mark>' + esc(text.slice(i, i + q.length)) + '</mark>' + esc(text.slice(i + q.length));
-};
 /** "RUBEN D. FERRER" -> "Ruben D. Ferrer"; mixed-case text is left alone. */
 const name = s => (s && s === s.toUpperCase()
   ? s.toLowerCase().replace(/(^|[\s.(/-])(\p{L})/gu, (_, a, b) => a + b.toUpperCase()).replace(/\b(Ii|Iii|Iv|Vi|Vii)\b/g, x => x.toUpperCase())
@@ -119,16 +114,6 @@ function pill() {
   return ['ok', 'Up to date'];
 }
 
-/** Number hits (current or old property number) first, then description hits. */
-function search(rows, q) {
-  if (!q) return rows;
-  const num = [], desc = [];
-  for (const r of rows) {
-    if (r._n.includes(q)) num.push(r);
-    else if (r._d.includes(q)) desc.push(r);
-  }
-  return num.concat(desc);
-}
 
 // Slices of the registry a details row can open
 const FILTERS = {
@@ -142,19 +127,31 @@ const FILTERS = {
 const listUrl = (kind, v) => `/list/${kind}/${encodeURIComponent(v)}/`;
 
 function rowHtml(r, q) {
-  const oldHit = q && !(r.pn ?? '').toLowerCase().includes(q) && splitList(r.old).find(o => o.toLowerCase().includes(q));
+  const ts = terms(q), has = s => ts.some(([t]) => s.toLowerCase().includes(t));
+  const oldHit = ts.length && !has(r.pn ?? '') && splitList(r.old).find(has);
   return `<li><a href="/item/${r.i}/" class="item-link item-content"><div class="item-inner">
     <div class="item-title-row"><div class="item-title">${hl(r.desc ?? 'No description', q)}</div></div>
     <div class="item-subtitle"><span class="pn">${hl(r.pn ?? 'No property number', q)}</span><span class="st ${stClass(r.status)}">${esc(statusOf(r))}</span></div>
-    <div class="item-text">${oldHit ? 'Old ' + hl(oldHit, q) : esc(who(r))}</div>
+    <div class="item-text">${oldHit ? 'Old no. ' + hl(oldHit, q) : esc(who(r))}</div>
   </div></a></li>`;
+}
+
+/** Height of one registry row at the phone's current text size (bigger text = taller rows, nothing cut off). */
+function rowHeight(list) {
+  const ul = Object.assign(document.createElement('ul'), { innerHTML: rowHtml({ desc: 'Ag', pn: '0', status: 'Active', office: 'Ag' }, '') });
+  ul.style.cssText = 'position:absolute;left:0;right:0;visibility:hidden';
+  ul.firstElementChild.style.height = 'auto';
+  list.append(ul);
+  const h = Math.ceil(ul.firstElementChild.getBoundingClientRect().height);
+  ul.remove();
+  return Math.max(h, 76);
 }
 
 const searchbarMarkup = $h => $h`
   <form class="searchbar">
     <div class="searchbar-inner">
       <div class="searchbar-input-wrap">
-        <input type="search" placeholder="Item or property no." enterkeyhint="search" autocomplete="off" />
+        <input type="search" placeholder="Item or property no." aria-label="Search the registry" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" />
         <i class="searchbar-icon"></i>
         <span class="input-clear-button"></span>
       </div>
@@ -180,8 +177,10 @@ function ListPage(props, { $h, $f7, $f7route, $el, $update, $tick, $onMounted, $
   function mount() {
     const el = $el.value.find('.virtual-list')[0];
     if (!el || vl) return;
+    const h = rowHeight(el);
+    el.style.setProperty('--row-h', `${h}px`);
     vl = $f7.virtualList.create({
-      el, items: results(), height: 88, cache: false, // rows are pinned to 88px in app.css
+      el, items: results(), height: h, cache: false,
       renderItem: r => rowHtml(r, q),
       emptyTemplate: '<li class="empty"><b>Nothing found</b>Try fewer letters, or part of an old property number.</li>',
     });
@@ -189,7 +188,10 @@ function ListPage(props, { $h, $f7, $f7route, $el, $update, $tick, $onMounted, $
       el: $el.value.find('.searchbar')[0], customSearch: true, disableButton: false, // the ✕ clears; Cancel would squeeze out Scan
       on: { search(_, query) { q = query.trim().toLowerCase(); refresh(); } },
     });
+    // Search key on the keyboard: put the keyboard away so the results are visible
+    sb.$el.on('submit', e => { e.preventDefault(); sb.$inputEl.blur(); });
   }
+  const ptr = () => sync().then(() => $f7.ptr.done($el.value.find('.ptr-content')));
   function refresh() { vl?.replaceAllItems(results()); vl?.scrollToItem(0); $update(); }
   function onData() { rows = scope(); vl?.replaceAllItems(results()); $update().then(() => $tick(mount)); }
   const pick = s => () => { status = status === s ? null : s; refresh(); };
@@ -211,12 +213,13 @@ function ListPage(props, { $h, $f7, $f7route, $el, $update, $tick, $onMounted, $
     <div class="navbar-inner">
       ${home ? '' : $h`<div class="left"><a class="link back"><i class="icon icon-back"></i><span class="if-not-md">Back</span></a></div>`}
       <div class="title">${title}${home ? '' : $h`<span class="subtitle">${label}</span>`}</div>
-      ${home && token ? $h`<div class="right"><a href="/sync/" class="link sync ${cls}">${text}</a></div>` : ''}
+      ${home && token ? $h`<div class="right"><a href="/sync/" class="link sync ${cls}" aria-label="Saved copy: ${text}. Sync options">${text}</a></div>` : ''}
       ${home ? $h`<div class="title-large"><div class="title-large-text">${title}</div></div>` : ''}
     </div>
   </div>
   ${ready ? $h`<div class="toolbar toolbar-bottom search-dock"><div class="toolbar-inner">${searchbarMarkup($h)}<a href="/scan/" class="link scan" aria-label="Scan a QR label"><i class="qr-icon"></i></a></div></div>` : ''}
-  <div class="page-content">
+  <div class="page-content ${home && ready ? 'ptr-content' : ''}" @ptr:refresh=${ptr}>
+    ${home && ready ? $h`<div class="ptr-preloader"><div class="preloader"></div><div class="ptr-arrow"></div></div>` : ''}
     ${!token ? connectScreen($h) : !ready ? firstRun($h) : $h`
       <div>
         ${home && theme === 'md' && S.install ? $h`
@@ -230,11 +233,11 @@ function ListPage(props, { $h, $f7, $f7route, $el, $update, $tick, $onMounted, $
             <a class="link tip-close" aria-label="Hide tip" @click=${() => { localStorage.setItem('spmo.tip', 1); tipClosed = true; $update(); }}>✕</a>
           </div></div>` : ''}
         ${counts().length > 1 ? $h`
-          <div class="chips">
-            <a class="chip ${status ? '' : 'chip-on'}" @click=${pick(null)}><div class="chip-label">All <small>${n(rows.length)}</small></div></a>
-            ${counts().map(([s, c]) => $h`<a class="chip ${status === s ? 'chip-on' : ''}" @click=${pick(s)}><div class="chip-label">${s} <small>${n(c)}</small></div></a>`)}
+          <div class="chips" role="group" aria-label="Show by status">
+            <button type="button" class="chip ${status ? '' : 'chip-on'}" aria-pressed="${String(!status)}" @click=${pick(null)}><span class="chip-label">All <small>${n(rows.length)}</small></span></button>
+            ${counts().map(([s, c]) => $h`<button type="button" class="chip ${status === s ? 'chip-on' : ''}" aria-pressed="${String(status === s)}" @click=${pick(s)}><span class="chip-label">${s} <small>${n(c)}</small></span></button>`)}
           </div>` : ''}
-        ${q || !home ? $h`<p class="meta">${n(total)} ${total === 1 ? 'item' : 'items'}${q ? ', old numbers included' : ''}</p>` : ''}
+        <p class="meta" role="status">${q || status || !home ? `${n(total)} ${total === 1 ? 'item' : 'items'}${q ? ', old numbers included' : ''}` : ''}</p>
         <div class="list media-list virtual-list inset list-strong-ios list-dividers-ios"></div>
       </div>`}
   </div>
@@ -266,7 +269,7 @@ function firstRun($h) {
   </div>`;
 }
 
-function ItemPage(props, { $h, $f7route }) {
+function ItemPage(props, { $h, $f7, $f7route }) {
   const r = S.rows[+$f7route.params.i];
   if (!r) return () => $h`<div class="page"><div class="navbar"><div class="navbar-bg"></div><div class="navbar-inner"><div class="left"><a class="link back"><i class="icon icon-back"></i></a></div></div></div><div class="page-content"><p class="empty"><b>Item not found</b>It may have been removed in the last sync.</p></div></div>`;
 
@@ -286,6 +289,9 @@ function ItemPage(props, { $h, $f7route }) {
     ['Account title', r.account, r.account && listUrl('account', r.account)],
   ].filter(f => f[1]);
   const tenures = [...h.tenures].reverse();
+  const copy = () => navigator.clipboard?.writeText(r.pn).then(
+    () => $f7.toast.show({ text: `Copied ${r.pn}`, closeTimeout: 1800 }),
+    () => $f7.toast.show({ text: "Couldn't copy. Press and hold the number instead.", closeTimeout: 2500 }));
 
   const fact = ([k, v, url]) => {
     const body = $h`<div class="item-inner"><div class="item-title"><div class="item-header">${k}</div>${v}</div></div>`;
@@ -305,7 +311,7 @@ function ItemPage(props, { $h, $f7route }) {
     <div class="hero">
       <span class="st ${stClass(r.status)}">${statusOf(r)}</span>
       <h2>${r.desc ?? 'No description'}</h2>
-      <div class="pn">${r.pn ?? 'No property number'}</div>
+      ${r.pn ? $h`<button type="button" class="pn" aria-label="Copy property number ${r.pn}" @click=${copy}>${r.pn}<i class="copy-icon" aria-hidden="true"></i></button>` : $h`<div class="pn">No property number</div>`}
     </div>
     <div class="list inset list-strong-ios list-dividers-ios facts"><ul>${facts.map(fact)}</ul></div>
     ${tenures.length ? $h`
@@ -369,10 +375,11 @@ async function detector() {
 }
 
 function ScanPopup(props, { $h, $f7, $el, $update, $onMounted, $onBeforeUnmount }) {
-  let stream, timer, done = false;
+  let stream, timer, done = false, torch = null; // torch: null = this camera has no light
   let msg = token ? 'Point the camera at a property label.' : 'Point the camera at the SPMO code.';
   function found(text) {
     done = true;
+    navigator.vibrate?.(40);
     const code = text.match(/#c=([\w.-]+)/)?.[1];
     if (code) { localStorage.setItem(KEY, code); location.replace(location.pathname); return; }
     const r = S.byPn.get(text.trim());
@@ -387,6 +394,7 @@ function ScanPopup(props, { $h, $f7, $el, $update, $onMounted, $onBeforeUnmount 
       stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
       Object.assign(video, { srcObject: stream, muted: true, playsInline: true });
       await video.play();
+      if (stream.getVideoTracks()[0].getCapabilities?.().torch) { torch = false; $update(); }
       const detect = await detector();
       const tick = async () => {
         if (done) return;
@@ -399,14 +407,16 @@ function ScanPopup(props, { $h, $f7, $el, $update, $onMounted, $onBeforeUnmount 
       $update();
     }
   });
+  const light = () => stream.getVideoTracks()[0].applyConstraints({ advanced: [{ torch: !torch }] }).then(() => { torch = !torch; $update(); }, () => {});
   $onBeforeUnmount(() => { done = true; clearTimeout(timer); stream?.getTracks().forEach(t => t.stop()); });
   return () => $h`
 <div class="popup scan-popup">
   <div class="scanner">
-    <video></video>
+    <video aria-hidden="true"></video>
     <div class="frame"></div>
-    <p>${msg}</p>
+    <p role="status">${msg}</p>
     <a class="link popup-close close" aria-label="Close scanner">✕</a>
+    ${torch === null ? '' : $h`<button type="button" class="torch ${torch ? 'on' : ''}" aria-pressed="${String(torch)}" @click=${light}><i class="torch-icon" aria-hidden="true"></i>${torch ? 'Light on' : 'Light'}</button>`}
   </div>
 </div>`;
 }
@@ -426,7 +436,7 @@ const app = new Framework7({
   ],
   sheet: { swipeToClose: true, backdrop: true },
   // Android's back gesture walks the app's history; iPhone uses Framework7's own swipe-back
-  view: { browserHistory: theme === 'md', browserHistoryRoot: location.pathname, browserHistorySeparator: '#!', iosSwipeBack: true }, // root = the site's folder (/spmo-web on GitHub Pages)
+  view: { animate: !matchMedia('(prefers-reduced-motion: reduce)').matches, browserHistory: theme === 'md', browserHistoryRoot: location.pathname, browserHistorySeparator: '#!', iosSwipeBack: true }, // root = the site's folder (/spmo-web on GitHub Pages)
 });
 
 if (token) {
