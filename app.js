@@ -427,7 +427,7 @@ const app = new Framework7({
   ],
   sheet: { swipeToClose: true, backdrop: true },
   // Android's back gesture walks the app's history; iPhone uses Framework7's own swipe-back
-  view: { browserHistory: theme === 'md', browserHistorySeparator: '#!', iosSwipeBack: true },
+  view: { browserHistory: theme === 'md', browserHistoryRoot: location.pathname.replace(/\/$/, ''), browserHistorySeparator: '#!', iosSwipeBack: true }, // root = the site's folder (/spmo-web on GitHub Pages)
 });
 
 if (token) {
