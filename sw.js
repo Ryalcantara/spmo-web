@@ -1,5 +1,5 @@
 // App shell offline. The registry itself lives in the 'spmo-data' cache, written by app.js.
-const SHELL = 'spmo-shell-v2';
+const SHELL = 'spmo-shell-v3';
 const FILES = [
   './', 'app.js', 'history.js', 'app.css', 'manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png',
   'vendor/framework7-bundle.min.js', 'vendor/framework7-bundle.min.css', 'vendor/jsQR.js',

@@ -16,7 +16,9 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <script>
   // iPhone gets the iOS look, everything else Material 3. ?ui=ios|md overrides it (for testing on a PC).
-  const ui = new URLSearchParams(location.search).get('ui');
+  const ui = new URLSearchParams(location.search).get('ui') || sessionStorage.getItem('ui');
+  if (ui) sessionStorage.setItem('ui', ui);
+  if (location.search) history.replaceState(null, '', location.pathname + location.hash); // the router reads the address
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   document.documentElement.className = ui === 'ios' || ui === 'md' ? ui : ios ? 'ios' : 'md';
 </script>

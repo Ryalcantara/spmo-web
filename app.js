@@ -11,7 +11,7 @@ const theme = document.documentElement.classList.contains('ios') ? 'ios' : 'md';
 const fromHash = location.hash.match(/^#c=([\w.-]+)$/)?.[1];
 if (fromHash) localStorage.setItem(KEY, fromHash);
 // iPhone Safari: keep the code in the address so "Add to Home Screen" carries it over (the Home Screen app gets fresh storage)
-if (fromHash && !(theme === 'ios' && !navigator.standalone)) history.replaceState(null, '', location.pathname + location.search);
+if (fromHash && !(theme === 'ios' && !navigator.standalone)) history.replaceState(null, '', location.pathname);
 const token = localStorage.getItem(KEY);
 
 // ---------- data ----------
@@ -427,7 +427,7 @@ const app = new Framework7({
   ],
   sheet: { swipeToClose: true, backdrop: true },
   // Android's back gesture walks the app's history; iPhone uses Framework7's own swipe-back
-  view: { browserHistory: theme === 'md', browserHistoryRoot: location.pathname.replace(/\/$/, ''), browserHistorySeparator: '#!', iosSwipeBack: true }, // root = the site's folder (/spmo-web on GitHub Pages)
+  view: { browserHistory: theme === 'md', browserHistoryRoot: location.pathname, browserHistorySeparator: '#!', iosSwipeBack: true }, // root = the site's folder (/spmo-web on GitHub Pages)
 });
 
 if (token) {
