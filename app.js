@@ -62,7 +62,8 @@ function apply(text) {
   S.byPn = new Map(S.rows.filter(r => r.pn).map(r => [r.pn, r]));
 }
 
-const dataCache = () => caches.open('spmo-data');
+// Some in-app browsers (QR scanner apps, chat apps) have no Cache API: SPMO still works there, just not offline.
+const dataCache = () => (globalThis.caches ? caches.open('spmo-data') : Promise.reject(new Error('no Cache API')));
 
 async function sync() {
   if (S.busy || !token) return;
@@ -72,7 +73,7 @@ async function sync() {
     if (String(v) !== String(S.v)) {
       const [[[v2]], [[rows]], [[emps]]] = await run(V_SQL, ROWS_SQL, EMP_SQL);
       const text = `{"v":${JSON.stringify(v2)},"rows":${rows},"employees":${emps}}`;
-      await (await dataCache()).put('data', new Response(text));
+      await dataCache().then(c => c.put('data', new Response(text))).catch(() => {});
       apply(text);
     }
     S.at = Date.now();
@@ -85,7 +86,7 @@ async function sync() {
 }
 
 async function removeFromPhone() {
-  await caches.delete('spmo-data');
+  await globalThis.caches?.delete('spmo-data');
   localStorage.clear();
   location.replace(location.pathname);
 }
@@ -431,8 +432,10 @@ const app = new Framework7({
 });
 
 if (token) {
-  const saved = await (await dataCache()).match('data');
-  if (saved) apply(await saved.text());
+  try {
+    const saved = await (await dataCache()).match('data');
+    if (saved) apply(await saved.text());
+  } catch { /* nothing saved yet, or no Cache API */ }
 }
 app.views.create('.view-main', { url: '/' });
 if (token) sync();

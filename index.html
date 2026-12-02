@@ -25,6 +25,20 @@
 <link rel="stylesheet" href="vendor/framework7-bundle.min.css">
 <link rel="stylesheet" href="app.css">
 <script src="vendor/framework7-bundle.min.js"></script>
+<script>
+  // If SPMO fails to start, say why on screen instead of leaving a blank page.
+  const spmoFail = msg => {
+    if (document.querySelector('.page') || document.getElementById('spmo-fail')) return;
+    const d = Object.assign(document.createElement('div'), { id: 'spmo-fail' });
+    d.style.cssText = 'position:fixed;inset:0;z-index:99;padding:48px 24px;background:#f2f4f3;color:#1c2422;font:16px/1.45 system-ui,sans-serif';
+    d.innerHTML = '<h2 style="margin:0 0 8px">SPMO couldn\u2019t start</h2><p>Open this page in Chrome or Safari. If it still happens, send this to the Supply office:</p><pre style="white-space:pre-wrap;background:#e3e8e6;padding:12px;border-radius:10px"></pre>';
+    d.querySelector('pre').textContent = msg + '\n' + navigator.userAgent;
+    document.body.append(d);
+  };
+  addEventListener('error', e => (e instanceof ErrorEvent || e.target?.tagName === 'SCRIPT') && spmoFail(e.message || 'A part of SPMO failed to load: ' + e.target.src), true);
+  addEventListener('unhandledrejection', e => spmoFail(String(e.reason?.stack || e.reason)));
+  addEventListener('load', () => setTimeout(() => spmoFail('Nothing showed after 8 seconds.'), 8000));
+</script>
 <script type="module" src="app.js"></script>
 </head>
 <body>
